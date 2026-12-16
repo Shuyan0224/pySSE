@@ -32,6 +32,11 @@ class Fbpic_runner:
         'witness' - the witness behind a driving laser (needs set_driver_laser),
         'both'    - driver and witness in one bunch: not written yet,
         'none'    - not written yet (default).
+    diag_period : int, optional
+        Number of steps between diagnostic outputs in run(); 0 (default) saves
+        only the final step.
+    use_cuda : bool, optional
+        Run FBPIC on a GPU. Default is False.
     betatron : bool, optional
         If True, run() also computes the betatron radiation of the input bunch
         (10 eV - 20 keV, +-40 mrad) and saves it in <outputdir>/radiation.
@@ -67,19 +72,20 @@ class Fbpic_runner:
     # output = f.track(elegant_output_h5)
     """
 
-    def __init__(self, outputdir, inject="none", betatron=False):
+    def __init__(self, outputdir, inject="none", betatron=False, diag_period=0, use_cuda=False):
         if inject not in ("none", "driver", "both", "witness"):
             raise ValueError(f"inject must be 'none', 'driver', 'both' or 'witness', not {inject!r}")
         self.inject = inject
         self.betatron = betatron       # if True, run() also computes the betatron radiation of the bunch
         self.separation = 0.5          # driver to witness distance [lambda_p], see set_bunch_separation
+        self.period = diag_period      # steps between saves in run(); 0 = final step only
         self.a0 = None                 # no laser until set_driver_laser() is called
         # Only parameters are stored here. The FBPIC Simulation is built when
         # the bunch is given (set_input_...), so set_... calls made after
         # creating the runner do take effect.
         self.sim = None
         # Simulation parameters
-        self.set_Sim_control()
+        self.set_Sim_control(use_cuda=use_cuda)
         # Plasma parameters
         self.set_plasma_density(1e22)  # Background plasma density [m^-3] (example value)
         # Moving window domain size (meters)
@@ -594,7 +600,7 @@ class Fbpic_runner:
         """
         self.set_input_dict(input)
 
-    def run(self, diag_period = 0, fieldtype =["E", "rho"], extra_species = None):
+    def run(self, diag_period=None, fieldtype =["E", "rho"], extra_species = None):
         """
         Run the FBPIC simulation with diagnostics.
 
@@ -604,8 +610,8 @@ class Fbpic_runner:
         Parameters
         ----------
         diag_period : int, optional
-            Number of steps between diagnostic outputs. If 0 (default),
-            only the final step is saved.
+            Number of steps between diagnostic outputs; 0 saves only the final
+            step. Default is None: use the value given to Fbpic_runner.
         fieldtype : list of str, optional
             Field components to save. Default is ['E', 'rho'].
         extra_species : dict, optional
@@ -614,6 +620,8 @@ class Fbpic_runner:
         """
         if not hasattr(self, "beam"):
             raise RuntimeError("no bunch: call set_input_dict / set_input_sdds / set_input_Gaussian first")
+        if diag_period is None:        # not given here: use the one from __init__
+            diag_period = self.period
         if diag_period > 0:
             self.diag_period = diag_period
         else:
