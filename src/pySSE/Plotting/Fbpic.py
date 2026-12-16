@@ -1,3 +1,5 @@
+import glob
+import os
 import matplotlib.pyplot as plt
 import numpy as np 
 import h5py
@@ -135,7 +137,38 @@ def rho (hdf5file,species):
         plt.tight_layout()
         plt.show()
 
-def phase_space(hdf5file,species):
+def _Locations(hdf5, iteration=None):
+    '''FBPIC output files to plot.
+
+    hdf5 : one .h5 file -> only that file
+           folder of data*.h5 -> iteration=None: the first and the last file;
+           iteration=N: that iteration'''
+    if os.path.isfile(hdf5):
+        if iteration is not None:
+            raise ValueError("iteration needs the hdf5 folder, not one file")
+        return [hdf5]
+
+    files = sorted(glob.glob(os.path.join(hdf5, "data*.h5")))
+    if not files:
+        raise FileNotFoundError(f"no data*.h5 in '{hdf5}'")
+
+    if iteration is None:
+        return list(dict.fromkeys([files[0], files[-1]]))
+
+    chosen = os.path.join(hdf5, f"data{iteration:08d}.h5")
+    if chosen not in files:
+        raise ValueError(f"iteration {iteration} not found; available: {[os.path.basename(f) for f in files]}")
+    return [chosen]
+
+
+def phase_space(hdf5,species,iteration=None):
+    '''x-px, y-py and z-energy; separate figures for each file (see _Locations).'''
+    for hdf5file in _Locations(hdf5, iteration):
+        _phase_space(hdf5file, species)
+    plt.show()
+
+
+def _phase_space(hdf5file,species):
     MeV = 1e6 * e
     with h5py.File(hdf5file, 'r') as f:
         iteration = list(f["data"].keys())[0]
@@ -160,7 +193,7 @@ def phase_space(hdf5file,species):
     plt.scatter(x, px_norm, s=0.5, c='steelblue', alpha=0.3)
     plt.xlabel('x (µm)');
     plt.ylabel('$p_x / m_e c$')
-    plt.title('x-px phase space')
+    plt.title(f'x-px phase space, iteration {iteration}')
     plt.tight_layout()
 
     # --- y-py ---
@@ -168,7 +201,7 @@ def phase_space(hdf5file,species):
     plt.scatter(y, py_norm, s=0.5, c='steelblue', alpha=0.3)
     plt.xlabel('y (µm)');
     plt.ylabel('$p_y / m_e c$')
-    plt.title('y-py phase space')
+    plt.title(f'y-py phase space, iteration {iteration}')
     plt.tight_layout()
 
     # --- z-energy ---
@@ -176,12 +209,17 @@ def phase_space(hdf5file,species):
     plt.scatter(z, energy, s=0.5, c='steelblue', alpha=0.3)
     plt.xlabel('z (µm)');
     plt.ylabel('Energy (MeV)')
-    plt.title('z-Energy phase space')
+    plt.title(f'z-Energy phase space, iteration {iteration}')
     plt.tight_layout()
 
-    plt.show()
 
-def divergence(hdf5file,species):
+def divergence(hdf5,species,iteration=None):
+    '''x-x\' and y-y\'; separate figures for each file (see _Locations).'''
+    for hdf5file in _Locations(hdf5, iteration):
+        _divergence(hdf5file, species)
+
+
+def _divergence(hdf5file,species):
     with h5py.File(hdf5file, 'r') as f:
         iteration = list(f["data"].keys())[0]
         beam = f[f'data/{iteration}/particles/{species}']
@@ -197,7 +235,7 @@ def divergence(hdf5file,species):
         plt.scatter(x, xp, s=0.5, c='steelblue', alpha=0.3)
         plt.xlabel('x (µm)');
         plt.ylabel("x' (mrad)")
-        plt.title("x-x' divergence")
+        plt.title(f"x-x' divergence, iteration {iteration}")
         plt.tight_layout()
 
         # --- y-y' ---
@@ -205,7 +243,7 @@ def divergence(hdf5file,species):
         plt.scatter(y, yp, s=0.5, c='steelblue', alpha=0.3)
         plt.xlabel('y (µm)');
         plt.ylabel("y' (mrad)")
-        plt.title("y-y' divergence")
+        plt.title(f"y-y' divergence, iteration {iteration}")
         plt.tight_layout()
 
         plt.show()

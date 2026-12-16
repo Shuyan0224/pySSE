@@ -29,3 +29,6 @@ TWISS*
 *.eps
 
 docs/build/*
+
+# simulation output written by the example notebooks
+Notebooks/results/

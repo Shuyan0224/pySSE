@@ -3,10 +3,12 @@ query_optics.py
 ---------------
 Query Twiss parameters and emittances at a named element from Elegant SDDS output.
 
-Usage:
+Usage::
+
     python query_optics.py <ElementName> [--results-dir PATH]
 
-Example:
+Example::
+
     python query_optics.py CLA-FEA-SIM-DIP-04-END
     python query_optics.py CLA-FEA-DIA-BPM-09 --results-dir /path/to/results
 """
@@ -123,7 +125,7 @@ def read_sigma(sig_path, element_name):
     """
     Return a dict of beam parameters at *element_name* from a .sig file.
     Keys: Sx, Sy, Ss, Sdelta, ex, enx, ey, eny,
-          betaxBeam, alphaxBeam, betayBeam, alphayBeam
+    betaxBeam, alphaxBeam, betayBeam, alphayBeam
     """
     with open(sig_path, "rb") as f:
         data = f.read()

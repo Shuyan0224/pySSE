@@ -1,5 +1,4 @@
 import h5py
-
 import pySSE
 import sdds
 import subprocess
@@ -64,7 +63,7 @@ class Elegant_runner():
             self.elegant_ele = r.read()
         self.wakefiles = {}
         seen = set()
-        l = pyclara.Converters.elegant_lte_loader(elegant_lte)
+        l = pySSE.Converters.elegant_lte_loader(elegant_lte)
         for k in l:
             if "WAKEFILE" in l[k]:
                 n = l[k]["WAKEFILE"]
@@ -115,7 +114,7 @@ class Elegant_runner():
             Converted SDDS object ready for Elegant input.
         """
         self.input = input_particle
-        self.sdds_input = pyclara.Converters.fbpic2sdds(self.input, s)
+        self.sdds_input = pySSE.Converters.fbpic2sdds(self.input, s)
         self.detect = True
         return self.sdds_input
 
@@ -159,6 +158,7 @@ class Elegant_runner():
         Write all Elegant input files to the run directory.
 
         Creates the run directory if it does not exist, then writes:
+
         - The lattice file ({name}.lte)
         - The run file ({name}.ele), with lattice, beamline, and input
           beam updated to match the current simulation name and input
@@ -178,9 +178,9 @@ class Elegant_runner():
             f.write(self.elegant_lte)
 
         if self.detect == True:
-            f = pyclara.Converters.elegant_ele()
+            f = pySSE.Converters.elegant_ele()
             f.load(self.ele_path)
-            d = pyclara.Converters.fbpic2twiss(self.input)
+            d = pySSE.Converters.fbpic2twiss(self.input)
             f.update_from_dict(d)
             f.run_setup["lattice"] = f'{self.name}.lte'
             f.run_setup["use_beamline"] = f'{self.name}'
@@ -249,7 +249,7 @@ class Elegant_runner():
                 """
         path = str(max(Path(self.run_dir).glob("*.sdds"), key=lambda f: f.stat().st_mtime))
         print(path)
-        data = pyclara.Converters.sdds2fbpic(path)
+        data = pySSE.Converters.sdds2fbpic(path)
         return data
 
     def track (self, particles):

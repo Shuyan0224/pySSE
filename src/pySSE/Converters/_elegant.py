@@ -102,9 +102,9 @@ class elegant_lte:
     Split the FEBE lattice at the plasma entrance element and write
     two sub-lattice files for use in the S2E pipeline:
 
-    import pyclara
+    import pySSE
     inputdir = '/path/to/elegant_input'
-    f = pyclara.Converters.elegant_lte(filename=f'{inputdir}/FEBE.lte')
+    f = pySSE.Converters.elegant_lte(filename=f'{inputdir}/FEBE.lte')
     f.load()
     # Split at the plasma entrance element
     f1, f2 = f.splitter('CLA-FEC1-SIM-FOCUS-01')
@@ -136,7 +136,7 @@ class elegant_lte:
             any element-specific parameters (e.g. 'L', 'K1', 'WAKEFILE').
             LINE elements additionally contain a 'LINE' key with an
             ordered list of element names.
-    """
+        """
         with open(self.filename) as f:
             content = f.read()
 
@@ -201,9 +201,7 @@ class elegant_lte:
         lte2 : elegant_lte
             Sub-lattice from after split_element to the end,
             with a 'START' marker prepended.
-
         """
-
         line_key  = next(k for k, v in self.elements_dict.items() if v['TYPE'] == 'LINE')
         full_line = self.elements_dict[line_key]['LINE']
 
@@ -317,61 +315,61 @@ class elegant_lte:
 
 class elegant_ele:
     """
-        Represents an Elegant run file (.ele) as a Python object.
+    Represents an Elegant run file (.ele) as a Python object.
 
-        Provides methods to load, update, and write Elegant .ele files.
-        Each section of the .ele file (run_setup, sdds_beam, etc.) is
-        stored as a dictionary attribute.
+    Provides methods to load, update, and write Elegant .ele files.
+    Each section of the .ele file (run_setup, sdds_beam, etc.) is
+    stored as a dictionary attribute.
 
-        Attributes
-        ----------
-        global_settings : dict
-        Controls global Elegant settings such as inhibit_fsync.
-        Corresponds to the &global_settings block in the .ele file.
+    Attributes
+    ----------
+    global_settings : dict
+    Controls global Elegant settings such as inhibit_fsync.
+    Corresponds to the &global_settings block in the .ele file.
 
-        run_setup : dict
-            Core simulation setup. Must include:
-            - 'lattice'       : path to the .lte lattice file
-            - 'use_beamline'  : name of the beamline to track through
-            - 'p_central'     : reference momentum βγ [m_e*c]
-            - 's_start'       : starting s position along the beamline [m]
-            Updated automatically by update_from_dict() after a plasma stage.
-            Corresponds to the &run_setup block.
+    run_setup : dict
+        Core simulation setup. Must include:
+        - 'lattice'       : path to the .lte lattice file
+        - 'use_beamline'  : name of the beamline to track through
+        - 'p_central'     : reference momentum βγ [m_e*c]
+        - 's_start'       : starting s position along the beamline [m]
+        Updated automatically by update_from_dict() after a plasma stage.
+        Corresponds to the &run_setup block.
 
-        run_control : dict
-            Controls the number of simulation passes.
-            Key entry: 'n_passes' (integer, usually 1 for single-pass tracking).
-            Corresponds to the &run_control block.
+    run_control : dict
+        Controls the number of simulation passes.
+        Key entry: 'n_passes' (integer, usually 1 for single-pass tracking).
+        Corresponds to the &run_control block.
 
-        twiss_output : dict
-            Initial Twiss parameters at the start of the beamline.
-            Key entries: 'beta_x', 'beta_y', 'alpha_x', 'alpha_y',
-            'eta_x', 'eta_y', 'etap_x', 'etap_y'.
-            Updated automatically by update_from_dict() when chaining
-            after a FBPIC plasma stage, using values computed by fbpic2twiss().
-            Corresponds to the &twiss_output block.
+    twiss_output : dict
+        Initial Twiss parameters at the start of the beamline.
+        Key entries: 'beta_x', 'beta_y', 'alpha_x', 'alpha_y',
+        'eta_x', 'eta_y', 'etap_x', 'etap_y'.
+        Updated automatically by update_from_dict() when chaining
+        after a FBPIC plasma stage, using values computed by fbpic2twiss().
+        Corresponds to the &twiss_output block.
 
-        floor_coordinates : dict
-            Physical floor coordinates of the beamline start point.
-            Key entry: 'Z0' (longitudinal position [m]), updated automatically
-            by update_from_dict() to match s_start after a plasma stage.
-            Corresponds to the &floor_coordinates block.
+    floor_coordinates : dict
+        Physical floor coordinates of the beamline start point.
+        Key entry: 'Z0' (longitudinal position [m]), updated automatically
+        by update_from_dict() to match s_start after a plasma stage.
+        Corresponds to the &floor_coordinates block.
 
-        matrix_output : dict
-            Controls transfer matrix output along the beamline.
-            Corresponds to the &matrix_output block.
+    matrix_output : dict
+        Controls transfer matrix output along the beamline.
+        Corresponds to the &matrix_output block.
 
-        sdds_beam : dict
-            Specifies the input beam SDDS file.
-            Key entry: 'input' (filename of the .sdds input beam file).
-            Set automatically by write_elegant_input() in TrackerElegant
-            to '{name}_input.sdds'.
-            Corresponds to the &sdds_beam block.
+    sdds_beam : dict
+        Specifies the input beam SDDS file.
+        Key entry: 'input' (filename of the .sdds input beam file).
+        Set automatically by write_elegant_input() in TrackerElegant
+        to '{name}_input.sdds'.
+        Corresponds to the &sdds_beam block.
 
-        track : dict
-            Executes the tracking. Typically left empty — the presence
-            of the &track block is sufficient to trigger tracking in Elegant.
-            Corresponds to the &track block.
+    track : dict
+        Executes the tracking. Typically left empty — the presence
+        of the &track block is sufficient to trigger tracking in Elegant.
+        Corresponds to the &track block.
 
 
     """
@@ -514,11 +512,11 @@ class elegant_ele:
 
     def update_from_dict(self, d):
         """
-                Update run parameters from a dictionary.
+        Update run parameters from a dictionary.
 
-                Typically called with the output of fbpic2twiss() to update
-                the reference momentum, s-start position, and Twiss parameters
-                after a FBPIC plasma stage, ready for the next Elegant section.
+        Typically called with the output of fbpic2twiss() to update
+        the reference momentum, s-start position, and Twiss parameters
+        after a FBPIC plasma stage, ready for the next Elegant section.
         +------------+---------------------+---------------------------+
         | Key        | Elegant block       | Description               |
         +============+=====================+===========================+
@@ -583,7 +581,8 @@ def fbpic2sdds(input, z_offset = 0,  particles_group = ["beam"]):
           to m_e*c to give beta gamma.
         - Elegant uses xp = px/p, yp = py/p (divergence angles) and
           p = beta gamma (total momentum in units of m_e*c).
-        - Time coordinate t = z/c, relative time dt = t - mean(t).
+        - Time coordinate t = (2<z> - z)/c (head has the smaller t),
+          relative time dt = t - mean(t).
 
         Parameters
         ----------
@@ -626,7 +625,8 @@ def fbpic2sdds(input, z_offset = 0,  particles_group = ["beam"]):
             px_all.append(input[f"/data/{iteration}/particles/{particle}/momentum/x"][:])
             py_all.append(input[f"/data/{iteration}/particles/{particle}/momentum/y"][:])
             pz_all.append(input[f"/data/{iteration}/particles/{particle}/momentum/z"][:])
-            c_all += input[f"/data/{iteration}/particles/{particle}/charge"].attrs["value"]
+            # total charge [C] = number of real electrons * charge of one
+            c_all += np.sum(input[f"/data/{iteration}/particles/{particle}/weighting"][:]) * constants.e
     x  = np.concatenate(x_all)
     y  = np.concatenate(y_all)
     z  = np.concatenate(z_all) + z_offset
@@ -635,7 +635,8 @@ def fbpic2sdds(input, z_offset = 0,  particles_group = ["beam"]):
     pz = np.concatenate(pz_all)/constants.m_e/constants.c
     n  = np.arange(1, len(x)+1)
 
-    t = z / constants.c
+    # larger z is ahead and arrives first (smaller t): mirror about the mean, <t> = <z>/c
+    t = (2*np.mean(z) - z) / constants.c
     dt = t - np.mean(t)
     p = np.sqrt(px**2+py**2+pz**2)
     xp = px/p
@@ -649,7 +650,7 @@ def fbpic2sdds(input, z_offset = 0,  particles_group = ["beam"]):
         "x xp y yp t p dt" 
     )
     sdds_obj.defineParameter("pCentral", symbol="p$bcen$n", units='m$be$nc', description="Reference beta*gamma",type=sdds.SDDS_DOUBLE)
-    sdds_obj.defineParameter("charge", units='C', description="Bunch charge before sampling")
+    sdds_obj.defineParameter("Charge", units='C', description="Bunch charge before sampling")
     sdds_obj.defineParameter("Particles", description='Number of particles',type=sdds.SDDS_LONG)
     sdds_obj.defineColumn("x",  units="m")
     sdds_obj.defineColumn("xp")
@@ -669,7 +670,7 @@ def fbpic2sdds(input, z_offset = 0,  particles_group = ["beam"]):
         "dt" : dt.tolist(),
         "particleID" : n.tolist()
     }
-    sdds_obj.setParameterValue("charge", c_all , page=1)
+    sdds_obj.setParameterValue("Charge", c_all , page=1)
     sdds_obj.setParameterValue("Particles", len(x) , page=1)
     sdds_obj.setParameterValue("pCentral", np.average(p), page=1)
     for col_name, col_data in columns_page1.items():
@@ -688,7 +689,7 @@ def sdds2fbpic(sddsfile) :
 
     Coordinate conventions
     ----------------------
-    - z is computed as t * c (longitudinal position from time coordinate).
+    - z is computed as c * (<t - dt> - (t - <t>)): the bunch centre is at the lattice position and the head has the larger z.
     - px = xp * p, py = yp * p (momenta reconstructed from divergence
       angles and total momentum βγ).
 
@@ -720,13 +721,18 @@ def sdds2fbpic(sddsfile) :
     xpbeam = np.array(f.getColumnValueList("xp"))
     ypbeam = np.array(f.getColumnValueList("yp"))
     dtbeam = np.array(f.getColumnValueList("dt"))
-    zbeam = np.array(f.getColumnValueList("t"))* constants.c #3change has been made in here dt
+    tbeam = np.array(f.getColumnValueList("t"))
+    # centre: lattice position c<t - dt>; inside the bunch: early (small t) is the head, so larger z
+    zbeam = (np.mean(tbeam - dtbeam) - (tbeam - np.mean(tbeam))) * constants.c
     pbeam = np.array(f.getColumnValueList("p"))
     pxbeam = xpbeam * pbeam
     pybeam = ypbeam * pbeam
 
 
-    return {"x" : xbeam, "y" : ybeam, "z" : zbeam, "xp" : xpbeam, "yp" : ypbeam, "dt" : dtbeam, "p" : pbeam, "px" : pxbeam, "py" : pybeam}
+    out = {"x" : xbeam, "y" : ybeam, "z" : zbeam, "xp" : xpbeam, "yp" : ypbeam, "dt" : dtbeam, "p" : pbeam, "px" : pxbeam, "py" : pybeam}
+    if "Charge" in f.getParameterNames() :
+        out["charge"] = f.getParameterValueList("Charge")[0]   # total bunch charge [C]
+    return out
 
 def fbpic2twiss(input, particles_group = ['beam']):
     """
